@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2D 탑다운 생존 — 3버튼 콤보 치트</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #0c100e;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 8px;
+      gap: 8px;
+      user-select: none;
+    }
+    .hud {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: #18201c;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #2b3832;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge {
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #232e29;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hp-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 140px;
+    }
+    .hp-bar-bg {
+      width: 74px;
+      height: 10px;
+      background: #3f1d1d;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #7f1d1d;
+    }
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ef4444, #22c55e);
+      transition: width 0.12s linear;
+    }
+    .boss-alert {
+      color: #ff7b7b;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 1180px;
+      height: min(67vh, 660px);
+      min-height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #35493a;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      background: #1b291f;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .craft-modal {
+      display: none;
+      position: absolute;
+      top: 52px;
+      left: 12px;
+      width: min(470px, calc(100% - 24px));
+      max-height: calc(100% - 68px);
+      overflow-y: auto;
+      background: rgba(15, 22, 19, 0.96);
+      border: 1px solid #475d50;
+      border-radius: 12px;
+      padding: 12px;
+      z-index: 20;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+    }
+    .craft-modal.open {
+      display: block;
+    }
+    .craft-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #2c3a33;
+    }
+    .craft-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #93c5fd;
+      margin: 10px 0 6px;
+    }
+    .craft-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1f2a24;
+      border: 1px solid #304037;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .craft-info {
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .craft-cost {
+      color: #fbbf24;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+    .craft-item button {
+      padding: 6px 10px;
+      font-size: 11.5px;
+      background: #059669;
+      flex-shrink: 0;
+    }
+    .craft-item button:hover:not(:disabled) {
+      background: #047857;
+    }
+    .craft-item button:disabled {
+      background: #374151;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+    .mode-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 13, 11, 0.86);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+      gap: 14px;
+    }
+    .mode-overlay.open {
+      display: flex;
+    }
+    .mode-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #f8fafc;
+      text-align: center;
+    }
+    .mode-sub {
+      font-size: 13px;
+      color: #cbd5e1;
+      text-align: center;
+      max-width: 540px;
+      line-height: 1.45;
+    }
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 760px;
+    }
+    .mode-card {
+      background: #18221d;
+      border: 1px solid #35493d;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mode-card.normal { border-color: #3b82f6; }
+    .mode-card.hard { border-color: #ef4444; }
+    .mode-card.endless { border-color: #a855f7; }
+    .mode-card h3 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+    .mode-card p {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+    .controls-bar {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: #18201c;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #2b3832;
+      gap: 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .action-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 8px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    button:hover { background: #1d4ed8; }
+    button.craft-toggle-btn { background: #0d9488; }
+    button.craft-toggle-btn:hover { background: #0f766e; }
+    button.heal-btn { background: #15803d; }
+    button.heal-btn:hover { background: #166534; }
+    button.reload-btn { background: #b45309; }
+    button.reload-btn:hover { background: #92400e; }
+    button.prio-btn { background: #6d28d9; }
+    button.prio-btn:hover { background: #5b21b6; }
+    button.restart-btn { background: #374151; }
+    button.restart-btn:hover { background: #4b5563; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-group">
+      <span class="badge" id="modeBadge">🎮 일반 버전</span>
+      <span class="badge" id="dayBadge">☀️ 1일차/50일 · 낮 (01:00)</span>
+      <span class="badge hp-wrap">
+        <span id="hpText">❤️ 100/100</span>
+        <span class="hp-bar-bg"><span class="hp-bar-fill" id="hpBar"></span></span>
+      </span>
+      <span class="badge" id="armorBadge">🛡️ 갑옷: 없음</span>
+      <span class="badge" id="meleeBadge">🗡️ 녹슨 파이프 (부채꼴 · ATK 18)</span>
+      <span class="badge" id="gunBadge">🔫 원거리: 미보유</span>
+      <span class="badge" id="ammoBadge">🎯 탄약: 40</span>
+      <span class="badge" id="statsBadge">🔩 부품 0 | 💀 처치 0</span>
+    </div>
+    <div class="boss-alert" id="bossAlert">중간보스 4일 후 · 보스 9일 후</div>
+  </div>
+
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="craft-modal" id="craftModal">
+      <div class="craft-header">
+        <strong>🔨 부품 제작 (5초간 가만히 대기 · 공격 불가)</strong>
+        <button id="closeCraftBtn" style="padding:4px 8px;background:#4b5563;">닫기</button>
+      </div>
+      <div id="craftList"></div>
+    </div>
+
+    <div class="mode-overlay open" id="modeOverlay">
+      <div class="mode-title">생존 모드 선택</div>
+      <div class="mode-sub">
+        근접 무기는 단계마다 <strong>부채꼴 범위가 넓어지며 마지막 핵융합 해머는 원형</strong>이 되고, <strong>근접·원거리 무기를 동시에 장착</strong>해 함께 활용할 수 있습니다.
+      </div>
+      <div class="mode-cards">
+        <div class="mode-card normal">
+          <div>
+            <h3 style="color:#60a5fa;">일반 버전</h3>
+            <p>
+              • 목표: <strong>50일 생존</strong> 시 클리어<br />
+              • 기본 자원 드랍 및 표준 적 성장<br />
+              • 낮엔 25초마다 1마리, 밤엔 몹이 등장합니다.
+            </p>
+          </div>
+          <button id="startNormalBtn" style="background:#2563eb;width:100%;">일반 버전 시작</button>
+        </div>
+
+        <div class="mode-card hard">
+          <div>
+            <h3 style="color:#f87171;">어려운 버전</h3>
+            <p>
+              • 목표: <strong>50일 생존</strong> 시 클리어<br />
+              • <strong>부품과 회복템(야생열매) 생성량 감소</strong><br />
+              • 적이 <strong>더 강하고 빠르게</strong> 등장합니다.
+            </p>
+          </div>
+          <button id="startHardBtn" style="background:#dc2626;width:100%;">어려운 버전 시작</button>
+        </div>
+
+        <div class="mode-card endless">
+          <div>
+            <h3 style="color:#c084fc;">무한 모드</h3>
+            <p>
+              • 자원·적 밸런스는 <strong>일반 버전과 동일</strong><br />
+              • 날짜 제한 없이 계속 진행되며 <strong>사망 시 종료</strong><br />
+              • 시간이 갈수록 적이 강해져 끝없이 버티기 불가
+            </p>
+          </div>
+          <button id="startEndlessBtn" style="background:#9333ea;width:100%;">무한 모드 시작</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <div>
+      <strong>조작:</strong> 터치/클릭 이동·파밍 · 근접(점진적 부채꼴→원형)·원거리 <strong>동시 자동 공격</strong> · <strong>제작</strong> 5초 대기 · <strong>H</strong> 응급처치, <strong>R</strong> 재장전, <strong>Tab</strong> 주력 전환
+    </div>
+    <div class="action-btns">
+      <button class="craft-toggle-btn" id="craftBtn">🔨 제작</button>
+      <button class="prio-btn" id="prioBtn">주력: 원거리 우선</button>
+      <button class="heal-btn" id="healBtn">응급처치 (부품 3 → +25 HP)</button>
+      <button class="reload-btn" id="reloadBtn">재장전 (R)</button>
+      <button class="restart-btn" id="restartBtn">모드 선택 / 다시 시작</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const canvasWrap = document.getElementById("canvasWrap");
+
+    const modeBadge = document.getElementById("modeBadge");
+    const dayBadge = document.getElementById("dayBadge");
+    const hpText = document.getElementById("hpText");
+    const hpBar = document.getElementById("hpBar");
+    const armorBadge = document.getElementById("armorBadge");
+    const meleeBadge = document.getElementById("meleeBadge");
+    const gunBadge = document.getElementById("gunBadge");
+    const ammoBadge = document.getElementById("ammoBadge");
+    const statsBadge = document.getElementById("statsBadge");
+    const bossAlert = document.getElementById("bossAlert");
+
+    const modeOverlay = document.getElementById("modeOverlay");
+    const startNormalBtn = document.getElementById("startNormalBtn");
+    const startHardBtn = document.getElementById("startHardBtn");
+    const startEndlessBtn = document.getElementById("startEndlessBtn");
+
+    const craftModal = document.getElementById("craftModal");
+    const craftList = document.getElementById("craftList");
+    const craftBtn = document.getElementById("craftBtn");
+    const closeCraftBtn = document.getElementById("closeCraftBtn");
+    const prioBtn = document.getElementById("prioBtn");
+    const healBtn = document.getElementById("healBtn");
+    const reloadBtn = document.getElementById("reloadBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    const WORLD_W = 4800;
+    const WORLD_H = 3600;
+
+    const DAY_TOTAL_DURATION = 90;
+    const DAYTIME_DURATION = 60;
+    const DAY_MOB_SPAWN_INTERVAL = 25;
+    const CRAFT_DURATION = 5.0;
+    const TARGET_CLEAR_DAY = 50;
+
+    const MODE_CONFIG = {
+      normal: {
+        key: "normal",
+        label: "일반 버전",
+        hasDayLimit: true,
+        targetDay: TARGET_CLEAR_DAY,
+        enemyHpMult: 1.0,
+        enemyDmgMult: 1.0,
+        enemySpeedMult: 0.84,
+        resourceSpawnMult: 1.0,
+        dropChanceMult: 1.0
+      },
+      hard: {
+        key: "hard",
+        label: "어려운 버전",
+        hasDayLimit: true,
+        targetDay: TARGET_CLEAR_DAY,
+        enemyHpMult: 1.35,
+        enemyDmgMult: 1.3,
+        enemySpeedMult: 0.96,
+        resourceSpawnMult: 0.55,
+        dropChanceMult: 0.72
+      },
+      endless: {
+        key: "endless",
+        label: "무한 모드",
+        hasDayLimit: false,
+        targetDay: null,
+        enemyHpMult: 1.0,
+        enemyDmgMult: 1.0,
+        enemySpeedMult: 0.84,
+        resourceSpawnMult: 1.0,
+        dropChanceMult: 1.0
+      }
+    };
+
+    const ARMOR_BLUEPRINTS = [
+      { id: "scrap_armor", name: "고철·가죽 갑옷", cost: 8, reduction: 0.20, bonusHp: 20, color: "#a16207", desc: "피해 20% 감소 · 최대HP +20" },
+      { id: "riot_vest", name: "강화 방탄 조끼", cost: 15, reduction: 0.38, bonusHp: 45, color: "#475569", desc: "피해 38% 감소 · 최대HP +45" }
+    ];
+
+    const MELEE_BLUEPRINTS = [
+      { id: "pipe", name: "녹슨 파이프", kind: "melee", cost: 0, dmg: 18, range: 78, arc: 1.65, cooldown: 0.46, color: "#94a3b8", desc: "부채꼴(좁음) · 사거리 78" },
+      { id: "knife", name: "사냥용 나이프", kind: "melee", cost: 6, dmg: 28, range: 90, arc: 2.00, cooldown: 0.32, color: "#38bdf8", desc: "부채꼴 확장 · 사거리 90" },
+      { id: "bat", name: "못 박힌 몽둥이", kind: "melee", cost: 10, dmg: 42, range: 104, arc: 2.40, cooldown: 0.52, color: "#f59e0b", desc: "부채꼴 확장 · 사거리 104" },
+      { id: "machete", name: "군용 마체테", kind: "melee", cost: 14, dmg: 56, range: 118, arc: 2.85, cooldown: 0.38, color: "#f87171", desc: "부채꼴 확장 · 사거리 118" },
+      { id: "stun_rod", name: "전기 충격 봉", kind: "melee", cost: 19, dmg: 74, range: 132, arc: 3.35, cooldown: 0.34, color: "#22d3ee", desc: "부채꼴 광역 · 사거리 132" },
+      { id: "plasma_greatsword", name: "플라즈마 대검", kind: "melee", cost: 28, dmg: 118, range: 148, arc: 4.30, cooldown: 0.30, color: "#e879f9", desc: "초광역 부채꼴 · 사거리 148" },
+      { id: "fusion_hammer", name: "핵융합 해머", kind: "melee", cost: 42, dmg: 175, range: 168, arc: Math.PI * 2, cooldown: 0.38, color: "#fb7185", desc: "★ 360도 원형 분쇄 · 사거리 168" }
+    ];
+
+    const GUN_BLUEPRINTS = [
+      { id: "pistol", name: "낡은 권총", kind: "gun", cost: 8, dmg: 29, range: 350, cooldown: 0.36, magSize: 10, reloadTime: 1.0, pellets: 1, spread: 0.04, bulletSpeed: 660, color: "#fde047", desc: "원거리 · 균형 잡힌 권총" },
+      { id: "shotgun", name: "방치된 산탄총", kind: "gun", cost: 13, dmg: 24, range: 265, cooldown: 0.72, magSize: 6, reloadTime: 1.25, pellets: 6, spread: 0.25, bulletSpeed: 620, color: "#fb923c", desc: "원거리 · 산탄 6발 일제 사격" },
+      { id: "hunting_rifle", name: "사냥용 소총", kind: "gun", cost: 17, dmg: 54, range: 450, cooldown: 0.58, magSize: 6, reloadTime: 1.2, pellets: 1, spread: 0.015, bulletSpeed: 820, color: "#a78bfa", desc: "원거리 · 장거리 고위력" },
+      { id: "assault_rifle", name: "연구동 돌격소총", kind: "gun", cost: 23, dmg: 34, range: 410, cooldown: 0.17, magSize: 24, reloadTime: 1.1, pellets: 1, spread: 0.06, bulletSpeed: 740, color: "#4ade80", desc: "원거리 · 빠른 연사 소총" },
+      { id: "heavy_mg", name: "중기관총", kind: "gun", cost: 30, dmg: 52, range: 440, cooldown: 0.11, magSize: 45, reloadTime: 1.4, pellets: 1, spread: 0.09, bulletSpeed: 780, color: "#facc15", desc: "★ 초강력 난사 · 압도적 연사 화력" },
+      { id: "rail_minigun", name: "레일미니건", kind: "gun", cost: 46, dmg: 210, range: 540, cooldown: 0.085, magSize: 100, reloadTime: 1.45, pellets: 1, spread: 0.035, bulletSpeed: 1080, color: "#38bdf8", desc: "★ 개쌘 초고속 연사 · 탄창 100 · ATK 210" }
+    ];
+
+    const MIDBOSS_POOL = [
+      { title: "광폭 알파 늑대", r: 25, speedMult: 1.05, hpMult: 1.05, dmgMult: 1.05, color: "#a855f7" },
+      { title: "철갑 멧돼지", r: 27, speedMult: 0.92, hpMult: 1.3, dmgMult: 1.2, color: "#d97706" },
+      { title: "방사능 오염 늑대", r: 25, speedMult: 1.04, hpMult: 1.1, dmgMult: 1.15, color: "#c084fc" },
+      { title: "도주한 실험체 #04", r: 24, speedMult: 1.12, hpMult: 1.15, dmgMult: 1.25, color: "#38bdf8" },
+      { title: "방사선 변이 곰", r: 29, speedMult: 0.86, hpMult: 1.4, dmgMult: 1.3, color: "#84cc16" },
+      { title: "오염지대 스토커 #09", r: 23, speedMult: 1.15, hpMult: 1.0, dmgMult: 1.25, color: "#e879f9" }
+    ];
+
+    const BOSS_POOL = [
+      { title: "방사능 폭주 거대괴수", r: 35, speedMult: 0.95, hpMult: 1.1, dmgMult: 1.1, color: "#ef4444" },
+      { title: "핵심 실험체 오메가", r: 33, speedMult: 1.05, hpMult: 1.05, dmgMult: 1.2, color: "#f43f5e" },
+      { title: "오염지대 심연의 곰", r: 37, speedMult: 0.86, hpMult: 1.3, dmgMult: 1.25, color: "#dc2626" },
+      { title: "방사능 돌연변이 타이탄", r: 38, speedMult: 0.9, hpMult: 1.35, dmgMult: 1.2, color: "#a3e635" },
+      { title: "실험동 폭주병기 크로노스", r: 34, speedMult: 1.08, hpMult: 1.15, dmgMult: 1.3, color: "#fb7185" },
+      { title: "방사선 붕괴 군주", r: 36, speedMult: 0.98, hpMult: 1.25, dmgMult: 1.35, color: "#c026d3" }
+    ];
+
+    let viewW = 960;
+    let viewH = 580;
+    let dpr = 1;
+
+    function resizeCanvas() {
+      const rect = canvasWrap.getBoundingClientRect();
+      viewW = Math.max(320, rect.width);
+      viewH = Math.max(260, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    let state;
+    let modeSelectionOpen = true;
+    const craftCheatClicks = [];
+    const comboCheatPresses = { reload: 0, craft: 0, prio: 0 };
+
+    function rectsOverlap(a, b, pad = 90) {
+      return !(
+        a.x + a.w + pad < b.x ||
+        a.x - pad > b.x + b.w ||
+        a.y + a.h + pad < b.y ||
+        a.y - pad > b.y + b.h
+      );
+    }
+
+    function generateRandomRuins() {
+      const templates = [
+        { name: "폐가", w: 220, h: 160 },
+        { name: "버려진 편의점", w: 240, h: 170 },
+        { name: "낡은 창고", w: 250, h: 175 },
+        { name: "오염된 연구동", w: 255, h: 180 },
+        { name: "무너진 경비초소", w: 215, h: 155 },
+        { name: "폐약국", w: 225, h: 165 },
+        { name: "방치된 격리실", w: 245, h: 170 },
+        { name: "녹슨 보급소", w: 235, h: 165 },
+        { name: "버려진 정비소", w: 240, h: 170 },
+        { name: "오염된 관측소", w: 230, h: 160 },
+        { name: "폐기물 처리장", w: 260, h: 185 },
+        { name: "무너진 벙커", w: 245, h: 175 }
+      ];
+
+      const ruins = [];
+      const spawnSafeZone = { x: WORLD_W / 2 - 200, y: WORLD_H / 2 - 200, w: 400, h: 400 };
+
+      for (const tpl of templates) {
+        let placed = false;
+        for (let attempt = 0; attempt < 120; attempt++) {
+          const candidate = {
+            x: 160 + Math.random() * (WORLD_W - tpl.w - 320),
+            y: 160 + Math.random() * (WORLD_H - tpl.h - 320),
+            w: tpl.w,
+            h: tpl.h,
+            name: tpl.name,
+            looted: false
+          };
+          const hitsOther = ruins.some(r => rectsOverlap(candidate, r, 130));
+          const hitsCenter = rectsOverlap(candidate, spawnSafeZone, 80);
+          if (!hitsOther && !hitsCenter) {
+            ruins.push(candidate);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          ruins.push({
+            x: 220 + ((ruins.length * 760) % (WORLD_W - 440)),
+            y: 220 + (Math.floor(ruins.length / 5) * 950),
+            w: tpl.w,
+            h: tpl.h,
+            name: tpl.name,
+            looted: false
+          });
+        }
+      }
+      return ruins;
+    }
+
+    function createInitialState(modeKey = "normal") {
+      const cfg = MODE_CONFIG[modeKey] || MODE_CONFIG.normal;
+      const ruins = generateRandomRuins();
+      const traps = [];
+
+      for (const r of ruins) {
+        const trapCount = 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < trapCount; i++) {
+          const isRad = Math.random() < 0.5;
+          traps.push({
+            x: r.x + 42 + Math.random() * Math.max(24, r.w - 84),
+            y: r.y + 42 + Math.random() * Math.max(24, r.h - 84),
+            r: 15,
+            kind: isRad ? "radiation" : "spike",
+            dmg: Math.round((isRad ? 15 : 18) * cfg.enemyDmgMult),
+            cooldown: 0,
+            ruinName: r.name
+          });
+        }
+      }
+
+      const initialItemCount = Math.max(10, Math.round(20 * cfg.resourceSpawnMult));
+
+      const initialState = {
+        mode: cfg.key,
+        modeConfig: cfg,
+        day: 1,
+        dayElapsed: 0,
+        totalElapsed: 0,
+        gameOver: false,
+        victory: false,
+        priorityMode: "gun",
+        message: cfg.hasDayLimit
+          ? `[${cfg.label}] 1일차 낮 시작! 근접 무기 범위가 단계별로 넓어집니다.`
+          : `[${cfg.label}] 1일차 낮 시작! 끝없는 생존에 도전하세요.`,
+        messageTimer: 4,
+        camera: {
+          x: WORLD_W / 2,
+          y: WORLD_H / 2
+        },
+        player: {
+          x: WORLD_W / 2,
+          y: WORLD_H / 2,
+          r: 17,
+          speed: 215,
+          hp: 100,
+          maxHp: 100,
+          armor: null,
+          supplies: 1,
+          kills: 0,
+          meleeWeapon: { ...MELEE_BLUEPRINTS[0] },
+          gunWeapon: null,
+          ammo: 0,
+          reserveAmmo: 40,
+          reloadingTimer: 0,
+          meleeTimer: 0,
+          gunTimer: 0,
+          targetPos: null,
+          targetEntity: null,
+          hitFlash: 0,
+          crafting: null
+        },
+        ruins,
+        traps,
+        items: [],
+        projectiles: [],
+        enemies: [],
+        daySpawnTimer: DAY_MOB_SPAWN_INTERVAL,
+        nightSpawnTimer: 3.6,
+        spawnedMidBossToday: false,
+        spawnedBossToday: false,
+        slashEffect: null
+      };
+
+      for (let i = 0; i < initialItemCount; i++) {
+        initialState.items.push(createRandomFieldItem(initialState));
+      }
+
+      for (let i = 0; i < 2; i++) {
+        spawnEnemy("auto", initialState);
+      }
+
+      return initialState;
+    }
+
+    function isDaytime(s = state) {
+      return s.dayElapsed < DAYTIME_DURATION;
+    }
+
+    function createRandomFieldItem(targetState = state) {
+      const roll = Math.random();
+      const isHard = targetState.mode === "hard";
+      if (roll < 0.32) {
+        return {
+          x: 120 + Math.random() * (WORLD_W - 240),
+          y: 120 + Math.random() * (WORLD_H - 240),
+          r: 9,
+          kind: "heal",
+          label: "야생열매",
+          color: "#4ade80",
+          value: isHard ? 11 : 15
+        };
+      } else if (roll < 0.60) {
+        return {
+          x: 120 + Math.random() * (WORLD_W - 240),
+          y: 120 + Math.random() * (WORLD_H - 240),
+          r: 9,
+          kind: "supply",
+          label: "부품",
+          color: "#fbbf24",
+          value: 1
+        };
+      } else {
+        return {
+          x: 120 + Math.random() * (WORLD_W - 240),
+          y: 120 + Math.random() * (WORLD_H - 240),
+          r: 9,
+          kind: "ammo",
+          label: "탄약",
+          color: "#60a5fa",
+          value: isHard ? 16 : 22
+        };
+      }
+    }
+
+    function getBossTypeForDay(day) {
+      const lastDigit = day % 10;
+      if (lastDigit === 0) return "boss";
+      if (lastDigit === 5) return "midboss";
+      return null;
+    }
+
+    function getDifficultyMultiplier(s = state) {
+      const d = s.day - 1;
+      const minutesElapsed = (s.totalElapsed || 0) / 60;
+      const timeGrowth = minutesElapsed * 0.06;
+      const cfg = s.modeConfig || MODE_CONFIG.normal;
+      const endlessCurve = s.mode === "endless" ? Math.pow(d, 1.35) * 0.035 : 0;
+
+      return {
+        hpScale: (1 + d * 0.18 + timeGrowth + Math.pow(d, 1.2) * 0.04 + endlessCurve) * cfg.enemyHpMult,
+        dmgScale: (1 + d * 0.13 + minutesElapsed * 0.02 + endlessCurve * 0.6) * cfg.enemyDmgMult,
+        speedBonus: Math.min(72, (d * 2.6 + minutesElapsed * 0.8 + (s.mode === "endless" ? d * 0.7 : 0)) * cfg.enemySpeedMult)
+      };
+    }
+
+    function hasActiveMidBoss(targetState = state) {
+      return targetState.enemies.some(e => e.type === "midboss");
+    }
+
+    function hasActiveBoss(targetState = state) {
+      return targetState.enemies.some(e => e.type === "boss");
+    }
+
+    function spawnEnemy(type = "auto", targetState = state) {
+      if (type === "midboss" && hasActiveMidBoss(targetState)) return;
+      if (type === "boss" && hasActiveBoss(targetState)) return;
+
+      const p = targetState.player;
+      const cfg = targetState.modeConfig || MODE_CONFIG.normal;
+      let x = 0, y = 0;
+
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 340 + Math.random() * 720;
+        x = p.x + Math.cos(angle) * radius;
+        y = p.y + Math.sin(angle) * radius;
+        if (x >= 28 && x <= WORLD_W - 28 && y >= 28 && y <= WORLD_H - 28) {
+          break;
+        }
+      }
+      x = Math.max(28, Math.min(WORLD_W - 28, x));
+      y = Math.max(28, Math.min(WORLD_H - 28, y));
+
+      const diff = getDifficultyMultiplier(targetState);
+      const nightBoost = isDaytime(targetState) ? 1.0 : (1.06 + Math.min(0.32, (targetState.day - 1) * 0.03));
+
+      if (type === "midboss") {
+        const idx = (Math.floor(targetState.day / 5) - 1) % MIDBOSS_POOL.length;
+        const tpl = MIDBOSS_POOL[Math.max(0, idx)];
+        const maxHp = Math.round(195 * diff.hpScale * tpl.hpMult);
+        targetState.enemies.push({
+          type: "midboss",
+          name: `[중간보스] ${tpl.title}`,
+          x, y,
+          r: tpl.r,
+          speed: (102 + diff.speedBonus * 0.5) * tpl.speedMult * nightBoost * cfg.enemySpeedMult,
+          hp: maxHp,
+          maxHp,
+          dmg: Math.round(20 * diff.dmgScale * tpl.dmgMult),
+          atkCooldown: 0.95,
+          atkTimer: 0,
+          color: tpl.color
+        });
+        return;
+      }
+
+      if (type === "boss") {
+        const idx = (Math.floor(targetState.day / 10) - 1) % BOSS_POOL.length;
+        const tpl = BOSS_POOL[Math.max(0, idx)];
+        const maxHp = Math.round(390 * diff.hpScale * tpl.hpMult);
+        targetState.enemies.push({
+          type: "boss",
+          name: `[오염/실험 보스] ${tpl.title}`,
+          x, y,
+          r: tpl.r,
+          speed: (94 + diff.speedBonus * 0.45) * tpl.speedMult * nightBoost * cfg.enemySpeedMult,
+          hp: maxHp,
+          maxHp,
+          dmg: Math.round(30 * diff.dmgScale * tpl.dmgMult),
+          atkCooldown: 1.05,
+          atkTimer: 0,
+          color: tpl.color
+        });
+        return;
+      }
+
+      const mobPool = [
+        { type: "wolf", name: "늑대", weight: 14, r: 14, speed: 120 + diff.speedBonus, hp: Math.round(32 * diff.hpScale), dmg: Math.round(9 * diff.dmgScale), atkCooldown: 0.9, color: "#9ca3af" },
+        { type: "bear", name: "곰", weight: 10, r: 21, speed: 80 + diff.speedBonus * 0.65, hp: Math.round(74 * diff.hpScale), dmg: Math.round(16 * diff.dmgScale), atkCooldown: 1.2, color: "#78350f" },
+        { type: "eagle", name: "독수리", weight: 11, r: 12, speed: 152 + diff.speedBonus * 1.1, hp: Math.round(24 * diff.hpScale), dmg: Math.round(8 * diff.dmgScale), atkCooldown: 0.72, color: "#eab308" },
+        { type: "boar", name: "멧돼지", weight: 12, r: 17, speed: 106 + diff.speedBonus * 0.85, hp: Math.round(52 * diff.hpScale), dmg: Math.round(13 * diff.dmgScale), atkCooldown: 1.0, color: "#92400e" },
+        { type: "lynx", name: "살쾡이", weight: 11, r: 12.5, speed: 162 + diff.speedBonus * 1.15, hp: Math.round(26 * diff.hpScale), dmg: Math.round(10 * diff.dmgScale), atkCooldown: 0.7, color: "#f97316" },
+        { type: "viper", name: "독사", weight: 11, r: 10, speed: 138 + diff.speedBonus * 1.0, hp: Math.round(20 * diff.hpScale), dmg: Math.round(12 * diff.dmgScale), atkCooldown: 0.82, color: "#22c55e" },
+        { type: "wilddog", name: "성난 들개", weight: 12, r: 13, speed: 146 + diff.speedBonus * 1.05, hp: Math.round(30 * diff.hpScale), dmg: Math.round(10 * diff.dmgScale), atkCooldown: 0.78, color: "#cbd5e1" },
+        { type: "stag", name: "광폭 사슴", weight: 9, r: 16, speed: 128 + diff.speedBonus * 0.95, hp: Math.round(46 * diff.hpScale), dmg: Math.round(12 * diff.dmgScale), atkCooldown: 0.95, color: "#b45309" },
+        { type: "scorpion", name: "거대 전갈", weight: 8, r: 15, speed: 112 + diff.speedBonus * 0.85, hp: Math.round(58 * diff.hpScale), dmg: Math.round(15 * diff.dmgScale), atkCooldown: 0.9, color: "#a16207" },
+        { type: "raider", name: "방랑 약탈자", weight: 8, r: 15, speed: 124 + diff.speedBonus * 0.95, hp: Math.round(48 * diff.hpScale), dmg: Math.round(14 * diff.dmgScale), atkCooldown: 0.88, color: "#f43f5e" }
+      ];
+
+      const totalWeight = mobPool.reduce((acc, a) => acc + a.weight, 0);
+      let roll = Math.random() * totalWeight;
+      let picked = mobPool[0];
+      for (const a of mobPool) {
+        roll -= a.weight;
+        if (roll <= 0) {
+          picked = a;
+          break;
+        }
+      }
+
+      targetState.enemies.push({
+        type: picked.type,
+        name: picked.name,
+        x, y,
+        r: picked.r,
+        speed: picked.speed * nightBoost * cfg.enemySpeedMult,
+        hp: picked.hp,
+        maxHp: picked.hp,
+        dmg: picked.dmg,
+        atkCooldown: picked.atkCooldown,
+        atkTimer: 0,
+        color: picked.color
+      });
+    }
+
+    function showMessage(msg, duration = 3.0) {
+      state.message = msg;
+      state.messageTimer = duration;
+    }
+
+    function selectModeAndStart(modeKey) {
+      craftModal.classList.remove("open");
+      modeSelectionOpen = false;
+      modeOverlay.classList.remove("open");
+      craftCheatClicks.length = 0;
+      comboCheatPresses.reload = 0;
+      comboCheatPresses.craft = 0;
+      comboCheatPresses.prio = 0;
+      state = createInitialState(modeKey);
+      renderCraftList();
+    }
+
+    function equipGun(gunTemplate) {
+      const p = state.player;
+      p.gunWeapon = { ...gunTemplate };
+      p.ammo = gunTemplate.magSize;
+      p.reserveAmmo = Math.max(p.reserveAmmo, gunTemplate.magSize * 2);
+      p.reloadingTimer = 0;
+    }
+
+    function isFullCircleArc(arc) {
+      return arc >= Math.PI * 2 - 0.01;
+    }
+
+    function renderCraftList() {
+      const p = state.player;
+      const makeSection = (title, items, category) => {
+        const rows = items.map(item => {
+          const isOwnedArmor = category === "armor" && p.armor && p.armor.id === item.id;
+          const isOwnedMelee = category === "melee" && p.meleeWeapon && p.meleeWeapon.id === item.id;
+          const isOwnedGun = category === "gun" && p.gunWeapon && p.gunWeapon.id === item.id;
+          const isOwned = isOwnedArmor || isOwnedMelee || isOwnedGun;
+          const canAfford = p.supplies >= item.cost && !isOwned && !p.crafting;
+          const statusLabel = isOwned
+            ? "장착 중"
+            : item.cost === 0
+              ? "무료 제작"
+              : `부품 ${item.cost}개`;
+
+          return `
+            <div class="craft-item">
+              <div class="craft-info">
+                <div><strong>${item.name}</strong> <span class="craft-cost">(${statusLabel})</span></div>
+                <div style="color:#cbd5e1;">${item.desc}</div>
+              </div>
+              <button data-cat="${category}" data-id="${item.id}" ${canAfford ? "" : "disabled"}>
+                ${isOwned ? "장착됨" : "5초 제작"}
+              </button>
+            </div>
+          `;
+        }).join("");
+        return `<div class="craft-section-title">${title}</div>${rows}`;
+      };
+
+      craftList.innerHTML =
+        makeSection("🛡️ 갑옷(방어구)", ARMOR_BLUEPRINTS, "armor") +
+        makeSection("🗡️ 근접 무기 (부채꼴 확장 → 원형)", MELEE_BLUEPRINTS, "melee") +
+        makeSection("🔫 원거리 무기 (동시 장착 가능)", GUN_BLUEPRINTS, "gun");
+
+      craftList.querySelectorAll("button[data-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          startCrafting(btn.dataset.cat, btn.dataset.id);
+        });
+      });
+    }
+
+    function startCrafting(category, id) {
+      if (state.gameOver || state.victory || modeSelectionOpen) return;
+      const p = state.player;
+      if (p.crafting) {
+        showMessage("이미 제작을 진행 중입니다. (5초 대기)", 1.5);
+        return;
+      }
+
+      let pool = MELEE_BLUEPRINTS;
+      if (category === "armor") pool = ARMOR_BLUEPRINTS;
+      if (category === "gun") pool = GUN_BLUEPRINTS;
+
+      const found = pool.find(x => x.id === id);
+      if (!found) return;
+
+      if (p.supplies < found.cost) {
+        showMessage(`부품이 부족합니다. (${found.cost}개 필요)`, 2.0);
+        return;
+      }
+
+      p.supplies -= found.cost;
+      p.targetPos = null;
+      p.targetEntity = null;
+      p.crafting = {
+        category,
+        item: { ...found },
+        elapsed: 0,
+        duration: CRAFT_DURATION
+      };
+      craftModal.classList.remove("open");
+      showMessage(`[${found.name}] 제작 시작! 5초간 가만히 대기하세요 (공격 불가)`, 5.0);
+      renderCraftList();
+    }
+
+    function finishCrafting() {
+      const p = state.player;
+      if (!p.crafting) return;
+      const { category, item } = p.crafting;
+      p.crafting = null;
+
+      if (category === "armor") {
+        const prevBonus = p.armor ? p.armor.bonusHp : 0;
+        p.armor = { ...item };
+        p.maxHp = Math.max(p.maxHp, 100 + item.bonusHp);
+        p.hp = Math.min(p.maxHp, p.hp + Math.max(0, item.bonusHp - prevBonus + 10));
+        showMessage(`★ [${item.name}] 제작 및 착용 완료!`, 3.0);
+      } else if (category === "gun") {
+        equipGun(item);
+        showMessage(`★ 원거리 무기 [${item.name}] 장착! 근접 무기와 함께 작동합니다.`, 3.0);
+      } else {
+        p.meleeWeapon = { ...item };
+        showMessage(`★ 근접 무기 [${item.name}] 장착 완료!`, 3.0);
+      }
+      renderCraftList();
+    }
+
+    function cancelCrafting(reason = "움직여서 제작이 취소되었습니다.") {
+      const p = state.player;
+      if (!p.crafting) return;
+      p.supplies += p.crafting.item.cost;
+      p.crafting = null;
+      showMessage(`${reason} (부품 반환됨)`, 2.2);
+      renderCraftList();
+    }
+
+    function lootRuin(ruin) {
+      if (ruin.looted) {
+        showMessage(`${ruin.name}은(는) 이미 수색했습니다.`);
+        return;
+      }
+      ruin.looted = true;
+      const p = state.player;
+      const isHard = state.mode === "hard";
+      const ammoGain = isHard ? 16 : 24;
+
+      const roll = Math.random();
+      if (roll < 0.48) {
+        const parts = isHard ? 1 : 2;
+        p.supplies += parts;
+        p.reserveAmmo += ammoGain;
+        showMessage(`${ruin.name}에서 부품 +${parts}, 탄약 +${ammoGain} 획득!`);
+      } else if (roll < 0.80) {
+        const healAmount = isHard ? 18 : 25;
+        p.hp = Math.min(p.maxHp, p.hp + healAmount);
+        p.supplies += 1;
+        p.reserveAmmo += Math.round(ammoGain * 0.6);
+        showMessage(`${ruin.name}에서 구급용품(HP +${healAmount}), 부품 +1, 탄약 +${Math.round(ammoGain * 0.6)} 발견!`);
+      } else {
+        const parts = isHard ? 2 : 3;
+        p.supplies += parts;
+        p.reserveAmmo += 12;
+        showMessage(`${ruin.name}에서 부품 +${parts}, 탄약 +12 획득!`);
+      }
+      renderCraftList();
+    }
+
+    function useFirstAid() {
+      if (state.gameOver || state.victory || modeSelectionOpen) return;
+      const p = state.player;
+      const healVal = state.mode === "hard" ? 20 : 25;
+      if (p.supplies >= 3 && p.hp < p.maxHp) {
+        p.supplies -= 3;
+        p.hp = Math.min(p.maxHp, p.hp + healVal);
+        showMessage(`부품 3개 소모해 응급처치 완료! (HP +${healVal})`);
+        renderCraftList();
+      } else if (p.supplies < 3) {
+        showMessage("부품이 부족합니다. (3개 필요)");
+      } else {
+        showMessage("이미 체력이 가득 찼습니다.");
+      }
+    }
+
+    function startReload() {
+      if (state.gameOver || state.victory || modeSelectionOpen) return;
+      const p = state.player;
+      if (p.crafting) return;
+      if (!p.gunWeapon) {
+        showMessage("장착된 원거리 무기가 없습니다.");
+        return;
+      }
+      if (p.reloadingTimer > 0) return;
+      if (p.ammo >= p.gunWeapon.magSize) {
+        showMessage("탄창이 이미 가득 찼습니다.");
+        return;
+      }
+      if (p.reserveAmmo <= 0) {
+        showMessage("예비 탄약이 없습니다!");
+        return;
+      }
+      p.reloadingTimer = p.gunWeapon.reloadTime;
+      showMessage(`${p.gunWeapon.name} 재장전 중...`, p.gunWeapon.reloadTime);
+    }
+
+    function togglePriority() {
+      if (!state || state.gameOver || state.victory || modeSelectionOpen) return;
+      state.priorityMode = state.priorityMode === "gun" ? "melee" : "gun";
+      prioBtn.textContent = state.priorityMode === "gun" ? "주력: 원거리 우선" : "주력: 근접 우선";
+      showMessage(
+        state.priorityMode === "gun"
+          ? "주력 방향 우선순위: 원거리 타겟 우선 조준"
+          : "주력 방향 우선순위: 근접 타겟 우선 조준",
+        1.8
+      );
+    }
+
+    // 재장전 + 제작 + 주력 버튼을 2초 이내에 함께 누르면 부품 +9999, 체력 999
+    function recordComboCheatAndCheck(key) {
+      if (modeSelectionOpen || !state || state.gameOver || state.victory) return false;
+      const now = performance.now();
+      comboCheatPresses[key] = now;
+
+      const { reload, craft, prio } = comboCheatPresses;
+      if (reload > 0 && craft > 0 && prio > 0) {
+        const minT = Math.min(reload, craft, prio);
+        const maxT = Math.max(reload, craft, prio);
+        if (maxT - minT <= 2000) {
+          comboCheatPresses.reload = 0;
+          comboCheatPresses.craft = 0;
+          comboCheatPresses.prio = 0;
+
+          state.player.supplies += 9999;
+          state.player.maxHp = 999;
+          state.player.hp = 999;
+          renderCraftList();
+          updateHud();
+          showMessage("⚡ 콤보 치트 발동! 부품 +9999 · 체력 999 적용!", 3.5);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function handleCraftButtonClick() {
+      if (modeSelectionOpen || !state || state.gameOver || state.victory) return;
+
+      const now = performance.now();
+      craftCheatClicks.push(now);
+      while (craftCheatClicks.length > 0 && now - craftCheatClicks[0] > 5000) {
+        craftCheatClicks.shift();
+      }
+
+      if (craftCheatClicks.length >= 6) {
+        craftCheatClicks.length = 0;
+        state.player.supplies += 999;
+        renderCraftList();
+        updateHud();
+        showMessage("⚡ 치트 발동! 부품 +999 추가되었습니다!", 3.2);
+        return;
+      }
+
+      const triggeredCombo = recordComboCheatAndCheck("craft");
+      renderCraftList();
+      if (!triggeredCombo) {
+        craftModal.classList.toggle("open");
+      }
+    }
+
+    function getRuinCenter(ruin) {
+      return { x: ruin.x + ruin.w / 2, y: ruin.y + ruin.h / 2 };
+    }
+
+    function dist(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function angleDiff(a, b) {
+      let d = a - b;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      return Math.abs(d);
+    }
+
+    function screenToWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const camLeft = state.camera.x - viewW / 2;
+      const camTop = state.camera.y - viewH / 2;
+      return {
+        x: Math.max(0, Math.min(WORLD_W, camLeft + sx)),
+        y: Math.max(0, Math.min(WORLD_H, camTop + sy))
+      };
+    }
+
+    function handlePointerDown(clientX, clientY) {
+      if (state.gameOver || state.victory || modeSelectionOpen) return;
+      const p = state.player;
+      const worldPos = screenToWorld(clientX, clientY);
+
+      if (p.crafting) {
+        cancelCrafting("이동 명령으로 제작이 취소되었습니다.");
+      }
+
+      p.targetEntity = null;
+      p.targetPos = null;
+
+      const clickedRuin = state.ruins.find(r =>
+        worldPos.x >= r.x && worldPos.x <= r.x + r.w &&
+        worldPos.y >= r.y && worldPos.y <= r.y + r.h
+      );
+      if (clickedRuin) {
+        p.targetEntity = { kind: "ruin", ref: clickedRuin };
+        return;
+      }
+
+      const clickedItem = state.items.find(it => dist(worldPos, it) <= it.r + 18);
+      if (clickedItem) {
+        p.targetEntity = { kind: "item", ref: clickedItem };
+        return;
+      }
+
+      p.targetPos = worldPos;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      handlePointerDown(e.clientX, e.clientY);
+    });
+
+    startNormalBtn.addEventListener("click", () => selectModeAndStart("normal"));
+    startHardBtn.addEventListener("click", () => selectModeAndStart("hard"));
+    startEndlessBtn.addEventListener("click", () => selectModeAndStart("endless"));
+
+    craftBtn.addEventListener("click", handleCraftButtonClick);
+
+    closeCraftBtn.addEventListener("click", () => {
+      craftModal.classList.remove("open");
+    });
+
+    prioBtn.addEventListener("click", () => {
+      togglePriority();
+      recordComboCheatAndCheck("prio");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+      if (key === "h") useFirstAid();
+      if (key === "r") startReload();
+      if (e.key === "Tab") {
+        e.preventDefault();
+        togglePriority();
+      }
+      if (key === "c" && !modeSelectionOpen && !state.gameOver && !state.victory) {
+        renderCraftList();
+        craftModal.classList.toggle("open");
+      }
+    });
+
+    healBtn.addEventListener("click", useFirstAid);
+    reloadBtn.addEventListener("click", () => {
+      startReload();
+      recordComboCheatAndCheck("reload");
+    });
+    restartBtn.addEventListener("click", () => {
+      craftModal.classList.remove("open");
+      modeSelectionOpen = true;
+      modeOverlay.classList.add("open");
+    });
+
+    function applyDamageToPlayer(rawDmg) {
+      const p = state.player;
+      const reduction = p.armor ? p.armor.reduction : 0;
+      const finalDmg = Math.max(1, Math.round(rawDmg * (1 - reduction)));
+      p.hp -= finalDmg;
+      p.hitFlash = 0.15;
+      if (p.hp <= 0) {
+        p.hp = 0;
+        p.crafting = null;
+        state.gameOver = true;
+      }
+    }
+
+    function damageEnemy(enemy, amount, defeatedList) {
+      enemy.hp -= amount;
+      if (enemy.hp <= 0) {
+        defeatedList.push(enemy);
+      }
+    }
+
+    function processDefeatedEnemies(defeatedList) {
+      if (!defeatedList || defeatedList.length === 0) return;
+      const p = state.player;
+      const cfg = state.modeConfig || MODE_CONFIG.normal;
+      const isHard = state.mode === "hard";
+
+      for (const enemy of defeatedList) {
+        if (!state.enemies.includes(enemy)) continue;
+        p.kills += 1;
+        if (enemy.type === "boss" || enemy.type === "midboss") {
+          p.supplies += isHard ? 3 : 4;
+          p.reserveAmmo += isHard ? 18 : 24;
+          p.hp = Math.min(p.maxHp, p.hp + 20);
+          showMessage(`${enemy.name} 처치! 부품 및 탄약 보급, HP +20`, 3.5);
+        } else if (Math.random() < Math.min(0.92, 0.65 * cfg.dropChanceMult)) {
+          const dropRoll = Math.random();
+          if (dropRoll < 0.45) {
+            state.items.push({
+              x: enemy.x,
+              y: enemy.y,
+              r: 9,
+              kind: "ammo",
+              label: "탄약",
+              color: "#60a5fa",
+              value: isHard ? 16 : 22
+            });
+          } else if (dropRoll < 0.72) {
+            state.items.push({
+              x: enemy.x,
+              y: enemy.y,
+              r: 9,
+              kind: "heal",
+              label: "야생열매",
+              color: "#4ade80",
+              value: isHard ? 11 : 15
+            });
+          } else {
+            state.items.push({
+              x: enemy.x,
+              y: enemy.y,
+              r: 9,
+              kind: "supply",
+              label: "부품",
+              color: "#fbbf24",
+              value: 1
+            });
+          }
+        }
+        state.enemies = state.enemies.filter(e => e !== enemy);
+      }
+      renderCraftList();
+    }
+
+    function findNearestEnemyInRange(range) {
+      const p = state.player;
+      let nearest = null;
+      let bestDist = Infinity;
+      for (const en of state.enemies) {
+        const d = dist(p, en) - en.r;
+        if (d <= range && d < bestDist) {
+          bestDist = d;
+          nearest = en;
+        }
+      }
+      return nearest;
+    }
+
+    function performDualWeaponsAttack() {
+      const p = state.player;
+      if (state.gameOver || state.victory || modeSelectionOpen || p.crafting) return;
+
+      const defeated = [];
+      const melee = p.meleeWeapon;
+      const gun = p.gunWeapon;
+
+      const meleeTarget = melee ? findNearestEnemyInRange(melee.range) : null;
+      const gunTarget = gun ? findNearestEnemyInRange(gun.range) : null;
+
+      if (melee && p.meleeTimer <= 0 && meleeTarget) {
+        let swingAngle = Math.atan2(meleeTarget.y - p.y, meleeTarget.x - p.x);
+        if (state.priorityMode === "gun" && gunTarget) {
+          swingAngle = Math.atan2(gunTarget.y - p.y, gunTarget.x - p.x);
+        }
+
+        p.meleeTimer = melee.cooldown;
+        const fullCircle = isFullCircleArc(melee.arc || 0);
+        const halfArc = (melee.arc || 1.65) / 2;
+
+        for (const en of state.enemies) {
+          const d = dist(p, en) - en.r;
+          if (d <= melee.range) {
+            if (fullCircle) {
+              damageEnemy(en, melee.dmg, defeated);
+            } else {
+              const angToEn = Math.atan2(en.y - p.y, en.x - p.x);
+              if (angleDiff(angToEn, swingAngle) <= halfArc || d <= melee.range * 0.25) {
+                damageEnemy(en, melee.dmg, defeated);
+              }
+            }
+          }
+        }
+
+        state.slashEffect = {
+          x: p.x,
+          y: p.y,
+          angle: swingAngle,
+          radius: melee.range,
+          halfArc,
+          fullCircle,
+          life: 0.16,
+          color: melee.color
+        };
+      }
+
+      if (gun && p.gunTimer <= 0 && p.reloadingTimer <= 0 && gunTarget) {
+        if (p.ammo <= 0) {
+          startReload();
+        } else {
+          p.gunTimer = gun.cooldown;
+          p.ammo -= 1;
+
+          const aimAngle = Math.atan2(gunTarget.y - p.y, gunTarget.x - p.x);
+          const speed = gun.bulletSpeed || 700;
+          for (let i = 0; i < gun.pellets; i++) {
+            const offset = (Math.random() - 0.5) * gun.spread * 2;
+            const angle = aimAngle + offset;
+            state.projectiles.push({
+              x: p.x + Math.cos(angle) * 20,
+              y: p.y + Math.sin(angle) * 20,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              dmg: gun.dmg,
+              life: gun.range / speed,
+              color: gun.color
+            });
+          }
+
+          if (p.ammo === 0 && p.reserveAmmo > 0) {
+            startReload();
+          }
+        }
+      }
+
+      processDefeatedEnemies(defeated);
+    }
+
+    function update(dt) {
+      if (state.gameOver || state.victory || modeSelectionOpen) {
+        updateHud();
+        return;
+      }
+
+      const p = state.player;
+      const cfg = state.modeConfig || MODE_CONFIG.normal;
+
+      if (p.meleeTimer > 0) p.meleeTimer -= dt;
+      if (p.gunTimer > 0) p.gunTimer -= dt;
+      if (p.hitFlash > 0) p.hitFlash -= dt;
+      if (state.messageTimer > 0) state.messageTimer -= dt;
+      if (state.slashEffect) {
+        state.slashEffect.life -= dt;
+        if (state.slashEffect.life <= 0) state.slashEffect = null;
+      }
+
+      if (p.crafting) {
+        p.crafting.elapsed += dt;
+        if (p.crafting.elapsed >= p.crafting.duration) {
+          finishCrafting();
+        }
+      }
+
+      if (p.reloadingTimer > 0) {
+        p.reloadingTimer -= dt;
+        if (p.reloadingTimer <= 0 && p.gunWeapon) {
+          p.reloadingTimer = 0;
+          const need = p.gunWeapon.magSize - p.ammo;
+          const load = Math.min(need, p.reserveAmmo);
+          p.ammo += load;
+          p.reserveAmmo -= load;
+          showMessage(`${p.gunWeapon.name} 재장전 완료 (${p.ammo}/${p.gunWeapon.magSize})`, 1.8);
+        }
+      }
+
+      const prevDaytime = isDaytime(state);
+      state.totalElapsed += dt;
+      state.dayElapsed += dt;
+
+      if (state.dayElapsed >= DAY_TOTAL_DURATION) {
+        state.dayElapsed -= DAY_TOTAL_DURATION;
+        state.day += 1;
+        state.spawnedMidBossToday = false;
+        state.spawnedBossToday = false;
+
+        if (cfg.hasDayLimit && state.day > cfg.targetDay) {
+          state.victory = true;
+          p.crafting = null;
+          updateHud();
+          return;
+        }
+
+        showMessage(`☀️ ${state.day}일차 낮이 시작되었습니다! 적들이 더 강해집니다.`, 3.5);
+
+        if (state.day % 3 === 1) {
+          state.ruins.forEach(r => { r.looted = false; });
+        }
+      } else if (prevDaytime && !isDaytime(state)) {
+        const hardMult = state.mode === "hard" ? 1.25 : 1.0;
+        const initialNightBurst = Math.min(11, Math.round((1 + Math.floor((state.day - 1) * 1.3)) * hardMult));
+        for (let i = 0; i < initialNightBurst; i++) {
+          spawnEnemy("auto");
+        }
+        showMessage(`🌙 ${state.day}일차 밤이 되었습니다! 적대적 몹들이 나타납니다.`, 3.5);
+      }
+
+      const bossType = getBossTypeForDay(state.day);
+      if (bossType === "midboss" && !state.spawnedMidBossToday && !hasActiveMidBoss()) {
+        state.spawnedMidBossToday = true;
+        spawnEnemy("midboss");
+        showMessage(`⚠️ ${state.day}일차 중간보스 1마리 출현!`, 4.5);
+      } else if (bossType === "boss" && !state.spawnedBossToday && !hasActiveBoss()) {
+        state.spawnedBossToday = true;
+        spawnEnemy("boss");
+        showMessage(`🚨 ${state.day}일차 실험/방사능 오염 보스 1마리 출현!`, 5.0);
+      }
+
+      const normalCount = state.enemies.filter(e => e.type !== "boss" && e.type !== "midboss").length;
+      if (isDaytime(state)) {
+        state.daySpawnTimer -= dt;
+        if (state.daySpawnTimer <= 0) {
+          state.daySpawnTimer = DAY_MOB_SPAWN_INTERVAL;
+          const dayCap = Math.min(16, 4 + state.day);
+          if (normalCount < dayCap) {
+            spawnEnemy("auto");
+          }
+        }
+      } else {
+        state.nightSpawnTimer -= dt;
+        const hardSpeedFactor = state.mode === "hard" ? 0.82 : 1.0;
+        const nightInterval = Math.max(0.7, (3.6 - (state.day - 1) * 0.25) * hardSpeedFactor);
+        const nightCap = Math.min(42, Math.round((5 + (state.day - 1) * 4) * (state.mode === "hard" ? 1.2 : 1.0)));
+        if (state.nightSpawnTimer <= 0) {
+          state.nightSpawnTimer = nightInterval;
+          if (normalCount < nightCap) {
+            const perWave = state.day === 1
+              ? 1
+              : Math.min(3, 1 + Math.floor(state.day / 4) + (state.mode === "hard" ? 1 : 0));
+            for (let i = 0; i < perWave; i++) {
+              if (normalCount + i < nightCap) {
+                spawnEnemy("auto");
+              }
+            }
+          }
+        }
+      }
+
+      const targetFieldItems = Math.max(10, Math.round(20 * cfg.resourceSpawnMult));
+      if (state.items.length < targetFieldItems && Math.random() < dt * 0.65 * Math.max(0.65, cfg.resourceSpawnMult)) {
+        state.items.push(createRandomFieldItem(state));
+      }
+
+      let moveDest = null;
+      if (!p.crafting) {
+        if (p.targetEntity) {
+          const target = p.targetEntity;
+          if (target.kind === "ruin") {
+            const center = getRuinCenter(target.ref);
+            const edgeDist = Math.max(
+              0,
+              Math.hypot(
+                p.x - Math.max(target.ref.x, Math.min(p.x, target.ref.x + target.ref.w)),
+                p.y - Math.max(target.ref.y, Math.min(p.y, target.ref.y + target.ref.h))
+              )
+            );
+            if (edgeDist <= 30) {
+              lootRuin(target.ref);
+              p.targetEntity = null;
+            } else {
+              moveDest = center;
+            }
+          } else if (target.kind === "item") {
+            if (!state.items.includes(target.ref)) {
+              p.targetEntity = null;
+            } else if (dist(p, target.ref) > p.r + target.ref.r + 14) {
+              moveDest = { x: target.ref.x, y: target.ref.y };
+            }
+          }
+        } else if (p.targetPos) {
+          if (dist(p, p.targetPos) > 4) {
+            moveDest = p.targetPos;
+          } else {
+            p.targetPos = null;
+          }
+        }
+      }
+
+      if (moveDest) {
+        const angle = Math.atan2(moveDest.y - p.y, moveDest.x - p.x);
+        const step = Math.min(p.speed * dt, dist(p, moveDest));
+        p.x += Math.cos(angle) * step;
+        p.y += Math.sin(angle) * step;
+      }
+
+      p.x = Math.max(p.r, Math.min(WORLD_W - p.r, p.x));
+      p.y = Math.max(p.r, Math.min(WORLD_H - p.r, p.y));
+
+      const targetCamX = Math.max(viewW / 2, Math.min(WORLD_W - viewW / 2, p.x));
+      const targetCamY = Math.max(viewH / 2, Math.min(WORLD_H - viewH / 2, p.y));
+      state.camera.x += (targetCamX - state.camera.x) * Math.min(1, dt * 8);
+      state.camera.y += (targetCamY - state.camera.y) * Math.min(1, dt * 8);
+
+      performDualWeaponsAttack();
+
+      for (const tr of state.traps) {
+        if (tr.cooldown > 0) tr.cooldown -= dt;
+        if (tr.cooldown <= 0 && dist(p, tr) <= p.r + tr.r - 2) {
+          tr.cooldown = 1.1;
+          applyDamageToPlayer(tr.dmg);
+          const label = tr.kind === "radiation" ? "방사능 함정" : "스파이크 함정";
+          showMessage(`${tr.ruinName}의 ${label} 발동!`, 2.0);
+        }
+      }
+
+      const projectileDefeated = [];
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const pr = state.projectiles[i];
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.life -= dt;
+
+        let hit = false;
+        for (const en of state.enemies) {
+          if (dist(pr, en) <= en.r + 5) {
+            damageEnemy(en, pr.dmg, projectileDefeated);
+            hit = true;
+            break;
+          }
+        }
+
+        if (hit || pr.life <= 0 || pr.x < 0 || pr.x > WORLD_W || pr.y < 0 || pr.y > WORLD_H) {
+          state.projectiles.splice(i, 1);
+        }
+      }
+      processDefeatedEnemies(projectileDefeated);
+
+      for (let i = state.items.length - 1; i >= 0; i--) {
+        const it = state.items[i];
+        if (dist(p, it) <= p.r + it.r + 16) {
+          if (it.kind === "heal") {
+            p.hp = Math.min(p.maxHp, p.hp + it.value);
+            showMessage(`${it.label} 획득! (HP +${it.value})`, 1.8);
+          } else if (it.kind === "ammo") {
+            p.reserveAmmo += it.value;
+            showMessage(`${it.label} 획득! (탄약 +${it.value})`, 1.8);
+          } else {
+            p.supplies += it.value;
+            showMessage(`${it.label} 획득! (부품 +${it.value})`, 1.8);
+            renderCraftList();
+          }
+          if (p.targetEntity && p.targetEntity.ref === it) {
+            p.targetEntity = null;
+          }
+          state.items.splice(i, 1);
+        }
+      }
+
+      for (const en of state.enemies) {
+        if (en.atkTimer > 0) en.atkTimer -= dt;
+        const d = dist(p, en);
+        if (d > p.r + en.r + 2) {
+          const angle = Math.atan2(p.y - en.y, p.x - en.x);
+          en.x += Math.cos(angle) * en.speed * dt;
+          en.y += Math.sin(angle) * en.speed * dt;
+        } else if (en.atkTimer <= 0) {
+          en.atkTimer = en.atkCooldown;
+          applyDamageToPlayer(en.dmg);
+        }
+      }
+
+      updateHud();
+    }
+
+    function updateHud() {
+      const p = state.player;
+      const cfg = state.modeConfig || MODE_CONFIG.normal;
+      const daytime = isDaytime(state);
+      const phaseRemaining = daytime
+        ? Math.max(0, Math.ceil(DAYTIME_DURATION - state.dayElapsed))
+        : Math.max(0, Math.ceil(DAY_TOTAL_DURATION - state.dayElapsed));
+      const mm = String(Math.floor(phaseRemaining / 60)).padStart(2, "0");
+      const ss = String(phaseRemaining % 60).padStart(2, "0");
+
+      modeBadge.textContent = `🎮 ${cfg.label}`;
+
+      const dayLabel = cfg.hasDayLimit
+        ? `${state.day}일차/${cfg.targetDay}일`
+        : `${state.day}일차 (무한)`;
+
+      dayBadge.textContent = daytime
+        ? `☀️ ${dayLabel} · 낮 (${mm}:${ss})`
+        : `🌙 ${dayLabel} · 밤 (${mm}:${ss})`;
+
+      hpText.textContent = `❤️ ${Math.ceil(p.hp)}/${p.maxHp}`;
+      hpBar.style.width = `${Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100))}%`;
+
+      armorBadge.textContent = p.armor
+        ? `🛡️ ${p.armor.name} (-${Math.round(p.armor.reduction * 100)}%)`
+        : "🛡️ 갑옷: 없음";
+
+      if (p.meleeWeapon) {
+        const shapeLabel = isFullCircleArc(p.meleeWeapon.arc)
+          ? "원형"
+          : `부채꼴 ${Math.round((p.meleeWeapon.arc * 180) / Math.PI)}°`;
+        meleeBadge.textContent = `🗡️ ${p.meleeWeapon.name} (${shapeLabel} · ATK ${p.meleeWeapon.dmg})`;
+      } else {
+        meleeBadge.textContent = "🗡️ 근접: 없음";
+      }
+
+      if (p.gunWeapon) {
+        gunBadge.textContent = p.reloadingTimer > 0
+          ? `🔫 ${p.gunWeapon.name} (재장전 중...)`
+          : `🔫 ${p.gunWeapon.name} (${p.ammo}/${p.gunWeapon.magSize} · ATK ${p.gunWeapon.dmg})`;
+      } else {
+        gunBadge.textContent = "🔫 원거리: 미보유";
+      }
+
+      ammoBadge.textContent = `🎯 예비탄약: ${p.reserveAmmo}`;
+      statsBadge.textContent = `🔩 부품 ${p.supplies} | 💀 처치 ${p.kills}`;
+
+      const bossType = getBossTypeForDay(state.day);
+      const nextMod5 = ((5 - (state.day % 10) + 10) % 10) || 10;
+      const nextMod0 = ((10 - (state.day % 10)) % 10) || 10;
+      if (bossType === "boss") {
+        bossAlert.textContent = "🚨 오늘 오염/실험 보스 출현일!";
+      } else if (bossType === "midboss") {
+        bossAlert.textContent = "⚠️ 오늘 중간보스 출현일!";
+      } else {
+        bossAlert.textContent = `중간보스 ${nextMod5}일 후 · 보스 ${nextMod0}일 후`;
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      const camLeft = state.camera.x - viewW / 2;
+      const camTop = state.camera.y - viewH / 2;
+      const daytime = isDaytime(state);
+
+      ctx.save();
+      ctx.translate(-camLeft, -camTop);
+
+      ctx.fillStyle = daytime ? "#1f3023" : "#111916";
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      ctx.strokeStyle = daytime ? "rgba(255, 255, 255, 0.045)" : "rgba(148, 163, 184, 0.035)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= WORLD_W; x += 100) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+      }
+      for (let y = 0; y <= WORLD_H; y += 100) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(2.5, 2.5, WORLD_W - 5, WORLD_H - 5);
+
+      for (const r of state.ruins) {
+        ctx.fillStyle = r.looted ? "#343940" : "#534334";
+        ctx.strokeStyle = r.looted ? "#64748b" : "#d97706";
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(r.name, r.x + r.w / 2, r.y + 20);
+
+        ctx.font = "12px sans-serif";
+        ctx.fillStyle = r.looted ? "#94a3b8" : "#fde68a";
+        ctx.fillText(r.looted ? "(수색 완료)" : "[터치/클릭 파밍]", r.x + r.w / 2, r.y + r.h - 12);
+      }
+
+      for (const tr of state.traps) {
+        ctx.save();
+        ctx.translate(tr.x, tr.y);
+        if (tr.kind === "radiation") {
+          ctx.fillStyle = "rgba(168, 85, 247, 0.28)";
+          ctx.strokeStyle = "#c084fc";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, tr.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#f3e8ff";
+          ctx.font = "bold 10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("RAD", 0, 3.5);
+        } else {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+          ctx.strokeStyle = "#f87171";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, tr.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#fee2e2";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("✕", 0, 4);
+        }
+        ctx.restore();
+      }
+
+      if (state.player.targetPos) {
+        const tp = state.player.targetPos;
+        ctx.strokeStyle = "rgba(96, 165, 250, 0.75)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.y, 8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (const it of state.items) {
+        ctx.fillStyle = it.color;
+        ctx.beginPath();
+        ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(it.label, it.x, it.y - 13);
+      }
+
+      for (const pr of state.projectiles) {
+        ctx.fillStyle = pr.color;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const en of state.enemies) {
+        ctx.fillStyle = en.color;
+        ctx.beginPath();
+        ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (en.type === "boss" || en.type === "midboss") {
+          ctx.strokeStyle = en.type === "boss" ? "#fef08a" : "#e9d5ff";
+          ctx.lineWidth = en.type === "boss" ? 3 : 2.2;
+          ctx.stroke();
+        }
+
+        const barW = Math.max(32, en.r * 2);
+        const hpRatio = Math.max(0, en.hp / en.maxHp);
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fillRect(en.x - barW / 2, en.y - en.r - 13, barW, 5);
+        ctx.fillStyle = en.type === "boss" ? "#f87171" : (en.type === "midboss" ? "#c084fc" : "#facc15");
+        ctx.fillRect(en.x - barW / 2, en.y - en.r - 13, barW * hpRatio, 5);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "11.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${en.name} (${Math.max(0, Math.ceil(en.hp))})`, en.x, en.y - en.r - 17);
+      }
+
+      const p = state.player;
+      if (!p.crafting) {
+        if (p.meleeWeapon) {
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.meleeWeapon.range, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if (p.gunWeapon) {
+          ctx.strokeStyle = "rgba(253, 224, 71, 0.14)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.gunWeapon.range, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      if (state.slashEffect) {
+        const s = state.slashEffect;
+        const alphaRatio = Math.max(0.15, s.life / 0.16);
+        ctx.save();
+        ctx.fillStyle = `${s.color}30`;
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = alphaRatio;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        if (s.fullCircle) {
+          ctx.arc(p.x, p.y, s.radius, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(p.x, p.y);
+          ctx.arc(p.x, p.y, s.radius, s.angle - s.halfArc, s.angle + s.halfArc);
+          ctx.closePath();
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = p.hitFlash > 0 ? "#ffffff" : "#3b82f6";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (p.armor) {
+        ctx.strokeStyle = p.armor.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + 3, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = "#bfdbfe";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+
+      if (p.crafting) {
+        const ratio = Math.min(1, p.crafting.elapsed / p.crafting.duration);
+        const leftTime = Math.max(0, (p.crafting.duration - p.crafting.elapsed)).toFixed(1);
+        const bw = 96;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.fillRect(p.x - bw / 2, p.y - p.r - 30, bw, 10);
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(p.x - bw / 2, p.y - p.r - 30, bw * ratio, 10);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`제작 중 ${leftTime}s`, p.x, p.y - p.r - 35);
+      }
+
+      ctx.restore();
+
+      if (!daytime) {
+        ctx.fillStyle = "rgba(8, 16, 32, 0.30)";
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
+
+      const mmW = 148;
+      const mmH = 110;
+      const mmX = viewW - mmW - 12;
+      const mmY = viewH - mmH - 12;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+      ctx.fillRect(mmX, mmY, mmW, mmH);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mmX, mmY, mmW, mmH);
+
+      for (const r of state.ruins) {
+        ctx.fillStyle = r.looted ? "#64748b" : "#f59e0b";
+        ctx.fillRect(mmX + (r.x / WORLD_W) * mmW, mmY + (r.y / WORLD_H) * mmH, (r.w / WORLD_W) * mmW, (r.h / WORLD_H) * mmH);
+      }
+      for (const en of state.enemies) {
+        ctx.fillStyle = en.type === "boss" ? "#ef4444" : (en.type === "midboss" ? "#c084fc" : "#f87171");
+        ctx.fillRect(mmX + (en.x / WORLD_W) * mmW - 1.5, mmY + (en.y / WORLD_H) * mmH - 1.5, 3, 3);
+      }
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(mmX + (p.x / WORLD_W) * mmW, mmY + (p.y / WORLD_H) * mmH, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (state.messageTimer > 0 && state.message) {
+        const boxW = Math.min(viewW - 24, 620);
+        const boxX = (viewW - boxW) / 2;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+        ctx.fillRect(boxX, 12, boxW, 34);
+        ctx.strokeStyle = "#475569";
+        ctx.strokeRect(boxX, 12, boxW, 34);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 12.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.message, viewW / 2, 33);
+      }
+
+      if (state.victory) {
+        ctx.fillStyle = "rgba(6, 24, 15, 0.82)";
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.fillStyle = "#4ade80";
+        ctx.font = "bold 32px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("50일 생존 성공!", viewW / 2, viewH / 2 - 26);
+
+        ctx.font = "15px sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText(
+          `모드: ${state.modeConfig.label} · 처치 ${p.kills}마리 · 근접: ${p.meleeWeapon ? p.meleeWeapon.name : "없음"} · 원거리: ${p.gunWeapon ? p.gunWeapon.name : "없음"}`,
+          viewW / 2,
+          viewH / 2 + 10
+        );
+
+        ctx.font = "13.5px sans-serif";
+        ctx.fillStyle = "#93c5fd";
+        ctx.fillText("아래 [모드 선택 / 다시 시작] 버튼으로 다른 모드나 무한 모드에 도전해 보세요!", viewW / 2, viewH / 2 + 44);
+      } else if (state.gameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 32px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("생존 실패", viewW / 2, viewH / 2 - 26);
+
+        ctx.font = "15px sans-serif";
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillText(
+          `[${state.modeConfig.label}] ${state.day}일차 생존 · 처치 ${p.kills}마리`,
+          viewW / 2,
+          viewH / 2 + 10
+        );
+
+        ctx.font = "13.5px sans-serif";
+        ctx.fillStyle = "#93c5fd";
+        ctx.fillText("아래 [모드 선택 / 다시 시작] 버튼을 눌러 새 랜덤 맵에서 다시 도전하세요.", viewW / 2, viewH / 2 + 44);
+      }
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    state = createInitialState("normal");
+    renderCraftList();
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
